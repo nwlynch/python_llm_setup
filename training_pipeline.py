@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import ast
 from datasets import Dataset
+from huggingface_hub import snapshot_download
 from trl import SFTTrainer, SFTConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from peft import LoraConfig
@@ -152,19 +153,33 @@ def load_dataset(python_only=True):
 
 def load_model_and_tokenizer():
     """Load quantized model with LoRA adapters"""
+    
+    # Check if model exists locally first
+    print(f"Checking for local cache of {MODEL_NAME}...")
+    try:
+        local_model_path = snapshot_download(
+            repo_id=MODEL_NAME,
+            local_files_only=True,
+            ignore_patterns=["*.gguf", "*.pt", "*.msgpack"]
+        )
+        print(f"Found local model cache at: {local_model_path}")
+        model_to_load = local_model_path
+    except Exception as e:
+        print(f"Local cache not found for {MODEL_NAME}. Will download from HuggingFace Hub.")
+        model_to_load = MODEL_NAME
 
     # Load tokenizer (full precision)
     print("Loading tokenizer...")
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, trust_remote_code=True)
+    tokenizer = AutoTokenizer.from_pretrained(model_to_load, trust_remote_code=True)
 
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token_id = tokenizer.eos_token_id
 
     # Load model with 4-bit quantization
-    print(f"Loading {MODEL_NAME} with 4-bit quantization...")
+    print(f"Loading {model_to_load} with 4-bit quantization...")
 
     model = AutoModelForCausalLM.from_pretrained(
-        MODEL_NAME,
+        model_to_load,
         quantization_config=QLORA_CONFIG,
         device_map="auto",
         trust_remote_code=True,
