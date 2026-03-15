@@ -30,7 +30,7 @@ LEARNING_RATE = 2e-4
 # QLoRA Configuration (4-bit quantization)
 QLORA_CONFIG = BitsAndBytesConfig(
     load_in_4bit=True,
-    bnb_4bit_compute_dtype=torch.float16,
+    bnb_4bit_compute_dtype=torch.bfloat16,
     bnb_4bit_quant_type="nf4",
     bnb_4bit_use_double_quant=False,
 )
@@ -183,7 +183,7 @@ def load_model_and_tokenizer():
         quantization_config=QLORA_CONFIG,
         device_map="auto",
         trust_remote_code=True,
-        dtype=torch.float16,
+        dtype=torch.bfloat16,
     )
 
     model.eval()
@@ -229,7 +229,8 @@ def train_model(epochs: int = NUM_EPOCHS):
             learning_rate=LEARNING_RATE,
             num_train_epochs=epochs,
             dataset_text_field="output",
-            fp16=True,
+            fp16=False,
+            bf16=True,
             per_device_train_batch_size=BATCH_SIZE,
             gradient_accumulation_steps=4,
             gradient_checkpointing=True,

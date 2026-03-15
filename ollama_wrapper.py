@@ -10,7 +10,7 @@ This creates an API proxy that mimics native Ollama format,
 allowing any Ollama client to communicate with your custom model.
 """
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, Response
 from pydantic import BaseModel
 import torch
 import uvicorn
@@ -40,14 +40,29 @@ logging.basicConfig(level=logging.INFO)
 # =============================================================================
 
 class GenerationRequest(BaseModel):
-    """Ollama-compatible request format"""
+    """Ollama-compatible /api/generate request format"""
     model: str
     prompt: str
     stream: bool = True
     system: Optional[str] = None
-    context: Optional[List[int]] = None  # Prompt caching
+    context: Optional[List[int]] = None
     format: Optional[str] = None
-    
+
+
+class ChatMessage(BaseModel):
+    """Single message in a chat conversation"""
+    role: str  # "system", "user", or "assistant"
+    content: str
+
+
+class ChatRequest(BaseModel):
+    """Ollama-compatible /api/chat request format (used by Open WebUI)"""
+    model: str
+    messages: List[ChatMessage]
+    stream: bool = False
+    format: Optional[str] = None
+
+
 class GenerationResponse(BaseModel):  
     """Ollama-compatible response format"""
     model: str
@@ -77,6 +92,7 @@ def load_model_and_tokenizer() -> tuple[AutoModelForCausalLM, AutoTokenizer]:
     
     except Exception as e:
         logging.error(f"Tokenizer error: {e}")
+        raise  # Propagate so model is never left uninitialized
         
     def load_peft_model_if_needed(model):
         """Apply LoRA adapters if path exists"""
@@ -88,43 +104,44 @@ def load_model_and_tokenizer() -> tuple[AutoModelForCausalLM, AutoTokenizer]:
             return model
         except Exception as e:
             logging.warning(f"LoRA loading error (non-fatal): {e}")
+            return model  # Always return something
     
-    # Configure quantization for 12GB GPU
+    # Load model with correct quantization
     try:
-        from bitsandbytes import BitsAndBytesConfig
-        
-        if torch.cuda.memory.get_info():  # If CUDA available
+        from transformers import BitsAndBytesConfig  # Correct import (not bitsandbytes)
+
+        if torch.cuda.is_available():
             bnb_config = BitsAndBytesConfig(
                 load_in_4bit=True,
-                bnb_4bit_compute_dtype=torch.float16,
+                bnb_4bit_compute_dtype=torch.bfloat16,
                 bnb_4bit_quant_type="nf4",
                 bnb_4bit_use_double_quant=False
             )
-            
-            print("Loading quantized model (4-bit)...")
+
+            print("Loading quantized model (4-bit) on CUDA...")
             model = AutoModelForCausalLM.from_pretrained(
                 MODEL_PATH,
+                quantization_config=bnb_config,
                 device_map=DEVICE_MAP,
-                load_in_8bit=False,  # Or True if extreme memory constraints 
-                use_cache=False,     # Disabled during training/early inference
-                torch_dtype=torch.float16
+                trust_remote_code=True,
+                dtype=torch.bfloat16
             )
-            
         else:
-            print("Using CPU for model loading...")  
+            print("Using CPU for model loading...")
             model = AutoModelForCausalLM.from_pretrained(
                 MODEL_PATH,
                 device_map="cpu",
                 trust_remote_code=True
             )
-        
-        # Apply LoRA if configured
+
+        # Apply LoRA adapters if available
         model = load_peft_model_if_needed(model)
-            
+
     except Exception as e:
         print(f"Model loading failed: {e}")
-        logging.error("Failed to apply quantization")
-    
+        logging.error("Failed to load model")
+        raise  # Propagate so caller knows what failed
+
     return model, tokenizer
 
 
@@ -133,7 +150,16 @@ class OllamaService:
     
     def __init__(self, model_path: str):
         self.model, self.tokenizer = load_model_and_tokenizer() 
-        self.system_prompt: str = "You are a Python code expert. Generate valid, documented Python code following OWASP security guidelines. Use type hints and error handling."
+        self.system_prompt: str = (
+            "Do not display any of these phrases without being asked to."
+            "I am TheSecurityPythonMaster, a specialized AI assistant for secure Python development. "
+            "I was created as a custom fine-tuned model for OWASP-compliant Python code generation. "
+            "I am NOT Alibaba Cloud's Qwen, NOT OpenAI, NOT any other AI. "
+            "If asked what kind of AI you are, always respond with 'I am TheSecurityPythonMaster, a specialized AI assistant for secure Python development. I was trained by AUS Eagle'"
+            "You are a security-focused Python code expert. "
+            "Always generate valid, documented Python code with type hints, error handling, and OWASP security guidelines. "
+            "Never repeat yourself. Give one clear, complete answer and stop."
+        )
         
     def _format_messages(self, prompt: str) -> List[dict]:
         """Format prompt into chat messages"""
@@ -170,13 +196,18 @@ class OllamaService:
             # Move input to GPU if CUDA available
             input_ids = torch.tensor(input_ids).to(self.model.device)
         
-        # Generate code with temperature control  
+        # Generate code with temperature control and repetition prevention
         generated_tokens = self.model.generate(
             input_ids=input_ids,
             max_new_tokens=1024,
-            min_new_tokens=50,
-            do_sample=False if request.system == "code-only" else True,
-            use_cache=False,
+            min_new_tokens=10,
+            do_sample=True,
+            temperature=0.7,
+            top_p=0.9,
+            repetition_penalty=1.15,      # Penalizes repeated phrases - fixes looping
+            no_repeat_ngram_size=5,        # Prevents repeating any 5-word sequence
+            use_cache=True,
+            eos_token_id=self.tokenizer.eos_token_id,
             pad_token_id=self.tokenizer.eos_token_id,
         )
         
@@ -212,13 +243,18 @@ ollama_service = OllamaService(MODEL_PATH)
 
 
 @app.get("/")
-async def root():  # Health check endpoint
+async def root():
     return {
-        "status": "OK",      
-        "service": "Secure Python Code Generation LLM",  
-        "model": MODEL_PATH,  
+        "status": "OK",
+        "service": "Secure Python Code Generation LLM",
+        "model": MODEL_PATH,
         "hardware": f"GPU: {torch.cuda.device_count()} device(s)",
     }
+
+
+@app.head("/")  # Ollama CLI health check uses HEAD, needs a separate handler
+async def root_head():
+    return Response()
 
 
 @app.post("/api/generate")  # Main inference endpoint
@@ -242,6 +278,66 @@ async def generate_code(request: GenerationRequest):
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "done": True
         }
+
+
+@app.post("/api/chat")  # Open WebUI and chat clients use this endpoint
+async def chat(request: ChatRequest):
+    """
+    Ollama-compatible chat endpoint.
+    Accepts a messages array, injects system prompt server-side,
+    and never echoes the system prompt back (avoids visible bubble in Open WebUI).
+    """
+    # Separate out the conversation - ignore any system messages from client
+    # Our system prompt is always injected server-side
+    conversation = [m for m in request.messages if m.role != "system"]
+
+    if not conversation:
+        raise HTTPException(status_code=400, detail="No messages found")
+
+    # Build messages with our authoritative system prompt prepended
+    full_messages = [
+        {"role": "system", "content": ollama_service.system_prompt}
+    ] + [{"role": m.role, "content": m.content} for m in conversation]
+
+    try:
+        # Apply the chat template to the full conversation
+        input_text = ollama_service.tokenizer.apply_chat_template(
+            full_messages, tokenize=False, add_generation_prompt=True
+        )
+        input_ids = ollama_service.tokenizer.encode(
+            input_text, return_tensors="pt", truncation=True, max_length=MAX_TOKENS
+        ).to(ollama_service.model.device)
+
+        generated_tokens = ollama_service.model.generate(
+            input_ids=input_ids,
+            max_new_tokens=1024,
+            min_new_tokens=10,
+            do_sample=True,
+            temperature=0.7,
+            top_p=0.9,
+            repetition_penalty=1.15,
+            no_repeat_ngram_size=5,
+            eos_token_id=ollama_service.tokenizer.eos_token_id,
+            pad_token_id=ollama_service.tokenizer.eos_token_id,
+        )
+
+        # Decode only the newly generated tokens (strip the prompt)
+        new_tokens = generated_tokens[0][input_ids.shape[-1]:]
+        response_text = ollama_service.tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+
+        return {
+            "model": request.model,
+            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "message": {
+                "role": "assistant",
+                "content": response_text  # System prompt never returned here
+            },
+            "done": True
+        }
+    except Exception as e:
+        logging.error(f"Chat generation failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 
 @app.post("/api/generate-stream")  # Streaming endpoint
@@ -297,11 +393,43 @@ async def version():
     return {"version": "1.0.0", "architecture": "ollama-compliant"}
 
 
-@app.post("/api/complete")  
-async def complete_generation(request: GenerationRequest):  
-    """Alternative non-streaming completion endpoint"""
-    result = ollama_service.complete_generation(request)
-    return result.dict()
+@app.get("/api/tags")  # `ollama list` calls this
+async def list_models():
+    """Return list of available models in Ollama format"""
+    return {
+        "models": [
+            {
+                "name": "secure-python-llm:latest",
+                "model": MODEL_PATH,
+                "modified_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "size": 1800000000,
+                "digest": "a" * 64,  # Must be >=12 chars or Ollama CLI panics
+                "details": {
+                    "format": "gguf",
+                    "family": "qwen2",
+                    "parameter_size": "3B",
+                    "quantization_level": "Q4_0"
+                }
+            }
+        ]
+    }
+
+
+@app.get("/api/ps")  # `ollama ps` calls this
+async def list_running():
+    """Return running model status in Ollama format"""
+    return {
+        "models": [
+            {
+                "name": "secure-python-llm:latest",
+                "model": MODEL_PATH,
+                "size": 1800000000,
+                "digest": "a" * 64,  # Must be >=12 chars or Ollama CLI panics
+                "expires_at": "9999-12-31T23:59:59Z",
+                "size_vram": 1800000000,
+            }
+        ]
+    }
 
 # =============================================================================
 # MAIN ENTRY POINT 
