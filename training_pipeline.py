@@ -224,7 +224,6 @@ def train_model(epochs: int = NUM_EPOCHS):
         processing_class=tokenizer,
         train_dataset=dataset,
         peft_config=peft_config,
-        max_seq_length=2048,
         args=SFTConfig(
             output_dir=OUTPUT_DIR,
             learning_rate=LEARNING_RATE,
