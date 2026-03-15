@@ -215,7 +215,6 @@ def train_model(epochs: int = NUM_EPOCHS):
             output_dir=OUTPUT_DIR,
             learning_rate=LEARNING_RATE,
             num_train_epochs=epochs,
-            max_prompt_length=512,
             fp16=True,
             per_device_train_batch_size=BATCH_SIZE,
             gradient_accumulation_steps=4,
