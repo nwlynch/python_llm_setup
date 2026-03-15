@@ -8,6 +8,7 @@ Updated: March 2026 - Latest TRL API compatible version
 import json, os, logging
 from pathlib import Path
 import re
+import ast
 from datasets import Dataset
 from trl import SFTTrainer, SFTConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -22,7 +23,7 @@ MODEL_NAME = "codellama-CodeLlama-7b-Instruct-hf"
 OUTPUT_DIR = "python_llm_output"
 DATASET_CONFIG_FILE = "python_training_data.json"
 NUM_EPOCHS = 3
-BATCH_SIZE = 2
+BATCH_SIZE = 2  # As per README: reduce to 2-4 for 12GB VRAM
 LEARNING_RATE = 2e-4
 
 # QLoRA Configuration (4-bit quantization)

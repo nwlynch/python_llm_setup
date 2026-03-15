@@ -171,7 +171,7 @@ class OllamaService:
             input_ids = torch.tensor(input_ids).to(self.model.device)
         
         # Generate code with temperature control  
-        generated_tokens = self(model.generate(
+        generated_tokens = self.model.generate(
             input_ids=input_ids,
             max_new_tokens=1024,
             min_new_tokens=50,
@@ -231,7 +231,6 @@ async def generate_code(request: GenerationRequest):
         result = ollama_service.generate(request)
         
         return result.dict()
-        return {"response": result, "status": "success"}
     
     except HTTPException:  
         raise  # Re-raise HTTP exceptions
@@ -283,9 +282,9 @@ async def generate_stream(request: GenerationRequest):
             
             yield f"data: {json.dumps({'response': output_buffer, 'token_generated': True})}\n\n"  # SSE format
     
-    exception Exception as e:  
+    except Exception as e:  
         logging.error(f"Stream error: {e}")  
-        yield f"data: {{error: {str(e)}}}}\n\n"
+        yield f"data: {{error: {str(e)}}}\n\n"
 
 
 # =============================================================================
