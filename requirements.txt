@@ -1,0 +1,27 @@
+# Python Code Generation LLM Requirements
+# Compatible with CUDA 12.x and Python 3.11
+
+# Core training libraries
+torch>=2.1.0
+transformers>=4.35.0
+peft>=0.6.0
+trl>=0.7.0
+bitsandbytes>=0.42.0  # For 4-bit quantization with 12GB VRAM
+accelerate>=0.24.0
+datasets>=2.14.0
+
+# Utilities
+pandas>=2.0.0
+numpy>=1.24.0
+protobuf>=4.23.0
+
+# Testing & CI/CD
+pytest>=7.4.0
+pytest-cov>=4.1.0
+bandit>=1.7.5  # Security scanning
+flake8>=6.1.0
+black>=23.12.0  # Code formatting standard
+
+# Model serving (optional API wrapper)
+fastapi>=0.104.0
+uvicorn>=0.24.0

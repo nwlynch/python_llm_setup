@@ -1,0 +1,54 @@
+# .github_workflow.yml
+name: "Train Model with Custom Persona Injection"
+
+on: workflow_dispatch or push
+  
+jobs:
+  
+  # === CUSTOM PERSONALITY TRAINING PIPELINE ===
+  
+  train-personalized-model:
+    runs-on: windows-latest
+    
+    outputs: 
+      model_path: ${{ steps.model.outputs.model-path }}
+    
+    steps:
+      
+      - uses: actions/checkout@v3
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+          
+      - name: Install dependencies
+        run: | 
+          pip install -r requirements.txt
+  
+      - name: Download base model
+        run: |  # Silent download  
+          pip install transformers==4.35.0
+          
+      - name: Train personalized Python code specialist model
+        env:
+          PERSONA_NAME: "Your custom persona name here" (e.g., "TheSecurityPythonMaster")
+          
+          CUSTOM_VOICE_TONE: "professional yet approachable (like a helpful Python mentor who takes security seriously)"
+          
+          PERSONALITY_ATTRIBUTES: "thorough, detail-oriented, educational but direct about security risks, loves clean code, never compromises on OWASP guidelines"
+
+        run: |  
+          cd D:\src\myLLM\python_llm_setup
+          python train_personality_model.py --epochs 3
+      
+      - name: Model trained successfully
+        id: model
+        shell: bash
+        run: |
+          echo "model-path=${PWD}/python_llm_output/personalized"
+          
+      - uses: actions/upload-artifact@v3
+        with:  
+          name: personalized-model-artifact
+          path: D:\src\myLLM\python_llm_setup\python_llm_output\personalized

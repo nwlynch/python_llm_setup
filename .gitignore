@@ -1,0 +1,39 @@
+# ==== Python Virtual Environment & Dependencies ===
+.pytest_cache/
+.coverage
+**/__pycache__
+__init__.pyc
+*.py[cod]
+.venv/
+# ==== Model Weights & Artifacts (Large Files) ===
+*.pt
+*.pth
+*.bin
+*_sft/
+_checkpoints/
+python_llm_output/
+model_output_weights/
+models/*
+# ==== Training Artifacts ===
+logs/*.log
+*.state_dict.bin
+# ==== Environment Variables / Secrets ===
+.env
+.env.*
+**/.envrc
+credentials/**
+secrets/**
+api_keys.json
+# ==== IDE & Development Tools ===
+.vscode/**
+.idea/**  
+.pycharm*
+*.swp
+# ==== CI/CD Artifacts ===
+dist/
+build/
+.coverage
+# ==== System Temp Files ===
+.DS_Store
+Thumbs.db
+desktop.ini
