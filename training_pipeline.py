@@ -250,8 +250,11 @@ if __name__ == "__main__":
         # Run full pipeline with Python-only filtering enabled by default
         trainer = train_model(epochs=NUM_EPOCHS)
 
-        print("\n🎉 Training ready! Fine-tune the model next with:")
-        print("  trainer.train()")
+        print("Starting fine-tuning process...")
+        trainer.train()
+
+        print(f"\n🎉 Training complete! Saving LoRA adapters to {OUTPUT_DIR}")
+        trainer.save_model(OUTPUT_DIR)
 
     except Exception as e:
         logging.error(f"Training pipeline failed: {e}")
