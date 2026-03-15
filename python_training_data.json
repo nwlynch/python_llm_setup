@@ -1,38 +1,19 @@
 {
   "name": "secure-python-code-train",
   "description": "Python code generation with OWASP security compliance",
-  "language": "python",
-  "format": "instruction",
-  
-  "metadata": {
-    "created_at": "2026-03-13",
-    "hardware_optimized_for": "12GB VRAM GPUs",
-    "training_method": "QLoRA (4-bit quantization)",
-    "base_model": "code_llama-7b-instruct-hf"
-  },
   
   "samples": [
     {
-      "instruction": "Create a secure database connection function",
-      "input": "",
-      "output": "import psycopg2\nfrom dotenv import load_dotenv\n\ndef create_db_connection(db_name, db_user): \n    \"\"\"\n    Secure database connection with environment variables.\n    Prevents credential leakage and follows OWASP guidelines.\n    \"\"\"\n    # Load secrets from env vars (NEVER hardcode passwords)\n    load_dotenv()\n    if db_password := os.getenv('DATABASE_PASSWORD'):\n        print(\"Database password loaded securely ✅\")\n    \n    return psycopg2.connect(\n        host=os.getenv('DB_HOST', ''),  
-        port=int(os.getenv('DB_PORT', 5432)),
-        database=db_name,\n        user=db_user\n    )\n"
+      "instruction": "Create secure database connection function",
+      "output": 'import psycopg2\nfrom dotenv import load_dotenv\nload_dotenv()\ndef connect():\n    # Uses environment variables for credentials (OWASP compliant)\n    return psycopg2.connect...\n'
     },
-    
     {
       "instruction": "Implement secure password hashing",
-      "input": "",
-      "output": "import hashlib, secrets\n\ndef hash_password(password: str) -> bool:\n    \"\"\"\n    Securely hashes a password using PBKDF2-SHA256 with high iteration count.\n    OWASP Guidelines: Never use MD5/SHA1 for passwords.\n    \"\"\"\n    salt = secrets.token_hex(32)  # Secure random salt per password\n    iterations = 131072  # OWASP minimum recommended\n    \n    hash_value = hashlib.pbkdf2_hmac(\n        'sha256',\n        password.encode(),\n        salt.encode(),\n        iterations=iterations,\n        dklen=32\n    )\n    return hash_value.hex(), salt\n"
+      "output": 'import secrets, hashlib\nsalt = secrets.token_hex(32)\niterations = 131072\ndef hash_password(pwd):\n    return hashlib.pbkdf2_hmac("sha256", pwd, salt...)'
     },
-    
     {
-      "instruction": "Create input validation function",
-      "input": "", 
-      "output": "import re, json\n\ndef validate_input(text: str) -> bool:\n    \"\"\"\n    Validate and sanitize user inputs to prevent XSS attacks.\n    Escapes HTML special characters to protect from injection.\n    \"\"\"\n    html_escape_pattern = r'[<>&\"\\']'    
-    text_escaped = re.sub(html_escape_pattern, lambda m: f'&{m.group()};', text)\n    
-    # Check for XSS payloads  
-    if re.search(r'<script|javascript:', text, re.IGNORECASE):\n        raise SecurityError(\"XSS attack detected!\")\n    \n    return True\n"
+      "instruction": "Create input validation function", 
+      "output": 'import re\nhtml_escape_pattern = r"[<>&\\]"  # OWASP XSS prevention\ndef validate(text):\n    if re.search(r"<script|javascript:", text):\n        return False'
     }
   ]
 }
