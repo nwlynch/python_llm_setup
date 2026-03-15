@@ -19,7 +19,7 @@ import torch
 # CONFIGURATION
 # ==========================================================================
 
-MODEL_NAME = "codellama-CodeLlama-7b-Instruct-hf"
+MODEL_NAME = "codellama/CodeLlama-7b-Instruct-hf"
 OUTPUT_DIR = "python_llm_output"
 DATASET_CONFIG_FILE = "python_training_data.json"
 NUM_EPOCHS = 3
