@@ -206,7 +206,7 @@ def train_model(epochs: int = NUM_EPOCHS):
     # Step 4: Configure SFTConfig using current TRL API (not deprecated parameters)
     trainer = SFTTrainer(
         model=model,
-        tokenizer=tokenizer,
+        processing_class=tokenizer,
         dataset=dataset,
         peft_config=peft_config,
         max_seq_length=2048,
