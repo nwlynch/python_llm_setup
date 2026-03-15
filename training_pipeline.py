@@ -19,11 +19,11 @@ import torch
 # CONFIGURATION
 # ==========================================================================
 
-MODEL_NAME = "codellama/CodeLlama-7b-Instruct-hf"
+MODEL_NAME = "Qwen/Qwen2.5-Coder-3B-Instruct"
 OUTPUT_DIR = "python_llm_output"
 DATASET_CONFIG_FILE = "python_training_data.json"
 NUM_EPOCHS = 3
-BATCH_SIZE = 2  # As per README: reduce to 2-4 for 12GB VRAM
+BATCH_SIZE = 4  # Increased batch size since we are using a 3B parameter model
 LEARNING_RATE = 2e-4
 
 # QLoRA Configuration (4-bit quantization)
@@ -212,7 +212,6 @@ def train_model(epochs: int = NUM_EPOCHS):
         max_seq_length=2048,
         dataset_text_field="output",
         args=SFTConfig(
-            model_name_or_path=None,  # Not needed anymore with updated API
             output_dir=OUTPUT_DIR,
             learning_rate=LEARNING_RATE,
             num_train_epochs=epochs,

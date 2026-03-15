@@ -26,8 +26,8 @@ import time
 # CONFIGURATION 
 # =============================================================================
 
-MODEL_PATH = r"D:\src\myLLM\python_llm_output\code_llama-7b-instruct-hf"
-LORA_MODEL_NAME_OR_PATH: str = ""  # Add LoRA adapter path here if you created one
+MODEL_PATH = "Qwen/Qwen2.5-Coder-3B-Instruct"
+LORA_MODEL_NAME_OR_PATH: str = r"D:\src\myLLM\python_llm_setup\python_llm_output"  # Pointing to the LoRA adapter output
 DEVICE_MAP = "auto"
 PORT = 11434
 MAX_TOKENS = 2048
