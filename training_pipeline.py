@@ -183,7 +183,7 @@ def load_model_and_tokenizer():
         quantization_config=QLORA_CONFIG,
         device_map="auto",
         trust_remote_code=True,
-        torch_dtype=torch.float16,
+        dtype=torch.float16,
     )
 
     model.eval()
@@ -224,12 +224,12 @@ def train_model(epochs: int = NUM_EPOCHS):
         processing_class=tokenizer,
         train_dataset=dataset,
         peft_config=peft_config,
+        max_seq_length=2048,
+        dataset_text_field="output",
         args=SFTConfig(
             output_dir=OUTPUT_DIR,
             learning_rate=LEARNING_RATE,
             num_train_epochs=epochs,
-            max_seq_length=2048,
-            dataset_text_field="output",
             fp16=True,
             per_device_train_batch_size=BATCH_SIZE,
             gradient_accumulation_steps=4,
