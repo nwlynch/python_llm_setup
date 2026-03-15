@@ -235,8 +235,7 @@ def train_model(epochs: int = NUM_EPOCHS):
             gradient_checkpointing=True,
             optim="adamw_torch",
             packing=False,
-        ),
-        dataloader_num_workers=0,  # Disable multiprocessing for Windows compatibility
+        )
     )
 
     return trainer
